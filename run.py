@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 from app.Models import User
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from werkzeug.security import check_password_hash, generate_password_hash
+from app.Form.UserCreateForm import UserCreateForm
+from app.Form.UserEditForm import UserEditForm
 import os
 
 load_dotenv()
@@ -189,59 +191,42 @@ def users_list():
 @app.route("/users/create", methods=["GET", "POST"])
 @login_required
 def create_user():
+    form = UserCreateForm()
 
-    if request.method == "POST":
-        name = request.form.get("name")
-        email = request.form.get("email")
-        mobile = request.form.get("mobile")
-        password = request.form.get("password")
-
-        if not name or not email or not password:
-            flash("All required fields must be filled", "error")
-            return redirect(url_for("create_user"))
+    if form.validate_on_submit():
 
         User.create(
-            name=name,
-            email=email,
-            mobile=mobile,
-            password=password,
+            name=form.name.data,
+            email=form.email.data,
+            mobile=form.mobile.data,
+            password=form.password.data,
             status=1
         )
 
         flash("User created successfully", "success")
         return redirect(url_for("users_list"))
 
-    return render_template("create-user.html")
+    return render_template("create-user.html", form=form)
+
 
 @app.route("/users/edit/<user_id>", methods=["GET", "POST"])
 @login_required
 def edit_user(user_id):
+    user = User.query.get_or_404(user_id)
 
-    user = User.query.get(user_id)
+    form = UserEditForm(obj=user)
 
-    if not user:
-        flash("User not found", "error")
-        return redirect(url_for("users_list"))
-
-    if request.method == "POST":
-        name = request.form.get("name")
-        email = request.form.get("email")
-        mobile = request.form.get("mobile")
-
-        if not name or not email:
-            flash("Name and Email are required", "error")
-            return redirect(url_for("edit_user", user_id=user_id))
-
-        user.name = name
-        user.email = email
-        user.mobile = mobile
+    if form.validate_on_submit():
+        user.name = form.name.data
+        user.email = form.email.data
+        user.mobile = form.mobile.data
 
         db.session.commit()
 
         flash("User updated successfully", "success")
         return redirect(url_for("users_list"))
 
-    return render_template("edit-user.html", user=user)
+    return render_template("edit-user.html", form=form, user=user)
 
 @app.route("/users/toggle/<user_id>", methods=["POST"])
 @login_required
