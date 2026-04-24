@@ -1,3 +1,4 @@
+import app.Helper
 from flask import Flask, render_template, request, redirect, url_for, flash
 from app.Command.MakeModel import make_model
 from flask_migrate import Migrate
