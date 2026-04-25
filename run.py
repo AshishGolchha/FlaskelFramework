@@ -175,7 +175,12 @@ def logout():
 def users_list():
     if request.args.get("deleted"):
         flash("User deleted successfully", "success")   
-    users = User.query.all()
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 10, type=int)
+
+    pagination = User.query.paginate(page=page, per_page=per_page, error_out=False)
+
+    users = pagination.items
 
     users_data = [
         {
@@ -187,7 +192,14 @@ def users_list():
         } for u in users
     ]
 
-    return render_template("users.html", users=users_data)
+    return render_template(
+        "users.html",
+        users=users_data,
+        page=page,
+        per_page=per_page,
+        total=pagination.total,
+        pages=pagination.pages
+    )
 
 @app.route("/users/create", methods=["GET", "POST"])
 @login_required

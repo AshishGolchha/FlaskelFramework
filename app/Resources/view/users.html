@@ -95,7 +95,7 @@
                 </thead>
 
                 <tbody>
-                    <template x-for="user in paginatedUsers" :key="user.id">
+                    <template x-for="user in filteredUsers" :key="user.id">
                         <tr>
                             <td x-text="user.name"></td>
                             <td x-text="user.email"></td>
@@ -188,45 +188,68 @@
                 <!-- Left -->
                 <div class="flex items-center gap-3">
                     <span class="text-sm whitespace-nowrap">
-                        Showing <span x-text="start + 1"></span> to 
-                        <span x-text="Math.min(end, filteredUsers.length)"></span> 
-                        of <span x-text="filteredUsers.length"></span> entries
+                        Showing {{ users|length }} of {{ total }} entries
                     </span>
 
-                    <select x-model="perPage" @change="changePage(1)" class="form-select min-w-[100px] pr-10 appearance-none">
-                        <option value="10">10</option>
-                        <option value="25">25</option>
+                    <!-- PER PAGE DROPDOWN -->
+                    <select onchange="changePerPage(this.value)"
+                            class="form-select min-w-[100px] pr-10">
+
+                        <option value="10" {{ 'selected' if per_page==10 else '' }}>10</option>
+                        <option value="20" {{ 'selected' if per_page==20 else '' }}>20</option>
+                        <option value="50" {{ 'selected' if per_page==50 else '' }}>50</option>
+                        <option value="100" {{ 'selected' if per_page==100 else '' }}>100</option>
                     </select>
                 </div>
 
                 <!-- Right -->
                 <div class="flex items-center gap-2">
 
-                    <!-- Prev -->
-                    <button @click="changePage(currentPage - 1)"
-                        :disabled="currentPage === 1"
-                        class="btn btn-outline-primary btn-sm">
-                        ‹
-                    </button>
+                    {% if page > 1 %}
+                    <a href="?page={{ page-1 }}&per_page={{ per_page }}"
+                    class="btn btn-outline-primary btn-sm">‹</a>
+                    {% endif %}
 
-                    <!-- Page Numbers -->
-                    <template x-for="page in totalPages" :key="page">
-                        <button
-                            @click="changePage(page)"
-                            :class="currentPage === page ? 'btn btn-primary btn-sm' : 'btn btn-outline-primary btn-sm'">
-                            <span x-text="page"></span>
-                        </button>
-                    </template>
+                    <!-- FIRST PAGE -->
+                    <a href="?page=1&per_page={{ per_page }}"
+                    class="btn btn-sm {{ 'btn-primary' if page == 1 else 'btn-outline-primary' }}">
+                    1
+                    </a>
 
-                    <!-- Next -->
-                    <button @click="changePage(currentPage + 1)"
-                        :disabled="currentPage === totalPages"
-                        class="btn btn-outline-primary btn-sm">
-                        ›
-                    </button>
+                    <!-- LEFT DOTS -->
+                    {% if page > 3 %}
+                    <span class="px-2">...</span>
+                    {% endif %}
+
+                    <!-- MIDDLE PAGES -->
+                    {% for p in range(page - 1, page + 2) %}
+                        {% if p > 1 and p < pages %}
+                            <a href="?page={{ p }}&per_page={{ per_page }}"
+                            class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-outline-primary' }}">
+                            {{ p }}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+
+                    <!-- RIGHT DOTS -->
+                    {% if page < pages - 2 %}
+                    <span class="px-2">...</span>
+                    {% endif %}
+
+                    <!-- LAST PAGE -->
+                    {% if pages > 1 %}
+                    <a href="?page={{ pages }}&per_page={{ per_page }}"
+                    class="btn btn-sm {{ 'btn-primary' if page == pages else 'btn-outline-primary' }}">
+                    {{ pages }}
+                    </a>
+                    {% endif %}
+
+                    {% if page < pages %}
+                    <a href="?page={{ page+1 }}&per_page={{ per_page }}"
+                    class="btn btn-outline-primary btn-sm">›</a>
+                    {% endif %}
 
                 </div>
-
             </div>
         </div>
 
@@ -245,36 +268,9 @@ function usersPage() {
         users: {{ users | tojson }},
 
         filteredUsers: [],
-        paginatedUsers: [],
-
-        currentPage: 1,
-        perPage: 10,
-
-        get totalPages() {
-            return Math.ceil(this.filteredUsers.length / this.perPage);
-        },
-
-        get start() {
-            return (this.currentPage - 1) * this.perPage;
-        },
-
-        get end() {
-            return this.start + this.perPage;
-        },
 
         init() {
             this.filteredUsers = this.users;
-            this.updatePagination();
-        },
-
-        updatePagination() {
-            this.paginatedUsers = this.filteredUsers.slice(this.start, this.end);
-        },
-
-        changePage(page) {
-            if (page < 1 || page > this.totalPages) return;
-            this.currentPage = page;
-            this.updatePagination();
         },
 
         applyFilter() {
@@ -341,5 +337,13 @@ function confirmDelete(userId) {
 }
 </script>
 <script src="{{ url_for('static', filename='js/sweetalert.min.js') }}"></script>
+<script>
+function changePerPage(value) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("per_page", value);
+    url.searchParams.set("page", 1); // reset to page 1
+    window.location.href = url.toString();
+}
+</script>
 
 {% endblock %}
